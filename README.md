@@ -135,19 +135,29 @@ The camera module pins on an AI-Thinker ESP32-CAM are hardwired internally on th
 | **OV2640 Camera (Fixed)** | `SIOD` (SDA) / `SIOC` (SCL) | `GPIO 26` / `GPIO 27` | Camera SCCB I2C bus |
 | **OV2640 Camera (Fixed)** | `VSYNC` / `HREF` / `PCLK` | `GPIO 25` / `23` / `22` | Frame sync & pixel clock |
 | **OV2640 Data Bus (Fixed)** | `Y9` .. `Y2` (D7..D0) | `35, 34, 39, 36, 21, 19, 18, 5` | 8-bit parallel pixel data |
-| **Onboard Flash** | High-power LED | `GPIO 4` | Active HIGH (bright white flash) |
-| **OLED Display (Reference)** | `VCC` / `GND` / `SDA` / `SCL` | `3.3V` / `GND` / `GPIO 14` / `GPIO 15` | Shows Wi-Fi IP on Screen 2 (requires `SD_MMC` disabled) |
-| **Screen Switch (Reference)** | `Button 1` | `GPIO 13` -> `GND` | `INPUT_PULLUP`; cycles to OLED Screen 2 for IP |
-| **8x LED Ring (Reference)** | Ring MOSFET Gate | `GPIO 12` (or `GPIO 2`) | Keep `GPIO 12` LOW during boot (strapping pin) |
+| **Onboard Flash / LED Ring** | `LED_PIN` (default `GPIO 4`) | `GPIO 4` (or `GPIO 12` MOSFET) | Active HIGH; matches `LED_PIN` in `biopatch_cam.ino` |
+| **OLED Display (Optional)** | `VCC` / `GND` / `SDA` / `SCL` | `3.3V` / `GND` / `GPIO 14` / `GPIO 15` | Set `#define USE_OLED 1` in `biopatch_cam.ino` |
+| **Screen Switch** | `Button 1` (`BUTTON1_PIN`) | `GPIO 13` -> `GND` | `INPUT_PULLUP`; toggles OLED Screen 1 <-> Screen 2 (IP) |
 
-*Note: Firmware `.ino` files are flashed via Arduino IDE (115200 baud Serial Monitor) and are not bundled inside this repo; the peripheral table above documents the standard AI-Thinker GPIO allocation when microSD is unused.*
+### Flashing the Firmware (`esp32/biopatch_cam/biopatch_cam.ino`)
 
-### Endpoints the Frontend Expects from the ESP32-CAM
+1. Install **Arduino IDE** and add the **ESP32** board package (`esp32` by Espressif Systems in Boards Manager).
+2. Open [`esp32/biopatch_cam/biopatch_cam.ino`](esp32/biopatch_cam/biopatch_cam.ino) and set your 2.4 GHz Wi-Fi credentials (`WIFI_SSID` and `WIFI_PASS`).
+   - If you have a `0.96"` SSD1306 I2C OLED wired to `GPIO 14` / `GPIO 15`, install **Adafruit SSD1306** + **Adafruit GFX Library** and change `#define USE_OLED 0` to `1`. Leave `0` for headless use (zero extra libraries needed).
+3. In Arduino IDE **Tools**:
+   - **Board:** `AI Thinker ESP32-CAM`
+   - **Partition Scheme:** `Huge APP (3MB No OTA/1MB SPIFFS)`
+   - **Upload Speed:** `115200`
+4. Connect the FTDI adapter as shown above with **`IO0` jumpered to `GND`**, press **RST** on the ESP32-CAM, and click **Upload**.
+5. Remove the **`IO0` -> `GND`** jumper, open **Serial Monitor** at `115200` baud, and press **RST**. You will see `Dashboard IP: http://192.168.x.x`.
+
+### Endpoints the Firmware Exposes
 
 | Endpoint | Purpose | Used By |
 | :--- | :--- | :--- |
-| `GET /jpg` (or `/capture`) | Returns a single `image/jpeg` frame | `Esp32CamSource.js`, `backend/main.py` (`/esp32/frame`) |
-| `GET /status` | Quick HTTP 200 reachability check | `Esp32CamSource.js` (`testConnection()`), `/esp32/test` |
+| `GET /jpg` (or `/capture`) | Returns a fresh `image/jpeg` frame | `Esp32CamSource.js`, `backend/main.py` (`/esp32/frame`) |
+| `GET /status` | Returns JSON device, Wi-Fi RSSI, and LED state | `Esp32CamSource.js` (`testConnection()`), `/esp32/test` |
+| `GET /led?state=on\|off\|toggle` | Controls the illumination LED pin | Manual / ring-light testing |
 
 ---
 
@@ -158,6 +168,9 @@ BioPatchAI/                            # Git repository root (satyamchanana/BioP
 ├── .gitignore                         # Excludes venv/, .venv/, dataset/, node_modules/, caches
 ├── README.md
 ├── requirements.txt
+├── esp32/
+│   └── biopatch_cam/
+│       └── biopatch_cam.ino           # AI-Thinker ESP32-CAM firmware (/jpg, /capture, /status, /led)
 ├── backend/
 │   ├── main.py                        # FastAPI endpoints: /, /health, /analyze, /esp32/test, /esp32/frame
 │   └── inference.py                   # Loads model1 & model2 EfficientNet-B0 checkpoints
