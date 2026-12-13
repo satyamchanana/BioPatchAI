@@ -1,0 +1,45 @@
+# Python virtual environments (keeps multi-GB Torch/CUDA installs out of git)
+venv/
+.venv/
+env/
+ENV/
+*/venv/
+*/.venv/
+*/env/
+
+# Python bytecode & tool caches
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Datasets & compressed archives
+dataset/
+**/dataset/
+*.zip
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Frontend dependencies & build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vite/
+
+# Local reports, logs, environment & OS files
+*.pdf
+report_print.html
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
+*.lnk
+.vscode/
+.idea/
